@@ -21,6 +21,12 @@ class Link:
         self.attempts = self.ok = self.disconnects = self.failures = 0
         self.latency = None
         self.testing = False
+        self.updated = asyncio.Event()
+        self.window = (250, 550)
+        self.trend = deque(maxlen=32)
+        self.last_result = "idle"
+        self.blocked = 0
+        self.timeouts = 0
 
     def record(self, direction, data):
         self.history.append([int(time.time()*1000), direction, data[:96].hex(" ").upper(), len(data)])
@@ -30,7 +36,9 @@ class Link:
         return dict(online=self.writer is not None, age=age, control=self.writable,
                     frames=self.frames, errors=self.discarded, drops=self.disconnects,
                     attempts=self.attempts, ok=self.ok, latency=self.latency,
-                    failed=self.failures, history=list(self.history) if monitor else [])
+                    host=self.host, port=self.port, window=list(self.window),
+                    blocked=self.blocked, timeouts=self.timeouts, result=self.last_result,
+                    trend=list(self.trend), failed=self.failures, history=list(self.history) if monitor else [])
 
     async def probe(self):
         if self.testing:
@@ -77,6 +85,7 @@ class Link:
                         delay = 1
                         self.state = state
                         self.frames += 1
+                        self.updated.set()
                         self.notify()
                         if self.pending:
                             field, value, future = self.pending
@@ -90,6 +99,7 @@ class Link:
                 else:
                     self.failures += 1
                 self.state = None
+                self.updated.set()
                 if self.pending and not self.pending[2].done():
                     self.pending[2].set_result(False)
                 writer, self.writer = self.writer, None
@@ -101,12 +111,35 @@ class Link:
             await asyncio.sleep(delay)
             delay = min(30, delay * 2)
 
+    async def wait_window(self, session):
+        """GZ bench timing. Never write on timeout or across reconnects."""
+        loop = asyncio.get_running_loop()
+        end = loop.time() + 2.5
+        start, stop = (n/1000 for n in self.window)
+        while True:
+            now = loop.time()
+            if session is not self.writer or not self.state or now >= end:
+                raise ConnectionError("No safe send window")
+            age = now - self.last
+            if start <= age <= stop:
+                return
+            self.updated.clear()
+            delay = min(end-now, start-age if age < start else end-now)
+            try:
+                await asyncio.wait_for(self.updated.wait(), delay)
+            except TimeoutError:
+                pass
+
     async def apply(self, changes):
         packets = [(k, v, self.encode(k, v)) for k, v in changes]
         if not self.writable:
             raise ValueError("Read-only entry")
         session = self.writer
+        queued = time.monotonic()
         async with self.lock:
+            if time.monotonic() - queued > 2.5:
+                self.blocked += 1
+                raise ConnectionError("Command expired in queue")
             if session is not self.writer:
                 raise ConnectionError("Session changed")
             loop = asyncio.get_running_loop()
@@ -117,10 +150,25 @@ class Link:
                     raise ValueError("Temperature unavailable in fan mode")
                 if self.state[field] == value:
                     continue
+                self.last_result = "waiting"
+                try:
+                    await self.wait_window(session)
+                except ConnectionError:
+                    self.blocked += 1
+                    self.last_result = "blocked"
+                    raise
+                self.last_result = "idle"
+                if not self.writable:
+                    raise ValueError("Read-only entry")
+                if field == "temperature" and self.state["mode"] == "fan_only":
+                    raise ValueError("Temperature unavailable in fan mode")
+                if self.state[field] == value:
+                    continue
                 future = loop.create_future()
                 self.pending = (field, value, future)
                 try:
                     start = loop.time()
+                    self.last_result = "sent"
                     self.attempts += 1
                     self.record("TX", packet)
                     self.writer.write(packet)
@@ -129,5 +177,14 @@ class Link:
                         raise ConnectionError("Disconnected")
                     self.ok += 1
                     self.latency = round((loop.time()-start)*1000)
+                    self.trend.append([int(time.time()*1000), self.latency])
+                    self.last_result = "ok"
+                except TimeoutError:
+                    self.timeouts += 1
+                    self.last_result = "timeout"
+                    raise
+                except OSError:
+                    self.last_result = "lost"
+                    raise
                 finally:
                     self.pending = None

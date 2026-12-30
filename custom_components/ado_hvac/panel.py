@@ -16,10 +16,11 @@ async def register(hass):
         StaticPathConfig("/ado-hvac-assets/logo.png", str(root / "brand/logo.png"), True),
     ])
     websocket_api.async_register_command(hass, inspect_links)
+    websocket_api.async_register_command(hass, settings)
     await panel_custom.async_register_panel(
         hass, frontend_url_path="ado-hvac", webcomponent_name="ado-hvac-panel",
         sidebar_title="ADO HVAC", sidebar_icon="mdi:air-conditioner",
-        module_url="/ado-hvac-assets/panel.js?v=0.2.0", require_admin=True)
+        module_url="/ado-hvac-assets/panel.js?v=0.3.0", require_admin=True)
 
 
 @websocket_api.websocket_command({
@@ -35,6 +36,8 @@ async def inspect_links(hass, connection, msg):
     registry = er.async_get(hass)
     for entry in hass.config_entries.async_entries(DOMAIN):
         if entry.state is not ConfigEntryState.LOADED:
+            rows.append(dict(id=entry.entry_id, name=entry.title, unavailable=True,
+                             host=entry.data["host"], port=entry.data["port"]))
             continue
         link = entry.runtime_data
         if msg.get("probe") == entry.entry_id:
@@ -44,3 +47,28 @@ async def inspect_links(hass, connection, msg):
                          **link.snapshot(msg.get("monitor") == entry.entry_id)))
     connection.send_result(msg["id"], {"devices": rows, "test": result})
 
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "ado_hvac/settings",
+    vol.Required("entry"): str,
+    vol.Required("control"): bool,
+    vol.Required("start"): vol.All(int, vol.Range(min=100, max=750)),
+    vol.Required("end"): vol.All(int, vol.Range(min=200, max=900)),
+})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def settings(hass, connection, msg):
+    entry = hass.config_entries.async_get_entry(msg["entry"])
+    if not entry or entry.domain != DOMAIN or entry.state is not ConfigEntryState.LOADED:
+        connection.send_error(msg["id"], "unavailable", "Device unavailable")
+        return
+    link = entry.runtime_data
+    if msg["end"] - msg["start"] < 100 or link.lock.locked():
+        connection.send_error(msg["id"], "busy_or_invalid", "Check timing or wait for pending command")
+        return
+    options = {**entry.options, "control": msg["control"], "window": [msg["start"], msg["end"]]}
+    if not msg["control"]:
+        link.writable = False
+    hass.config_entries.async_update_entry(entry, options=options)
+    connection.send_result(msg["id"], {"saved": True})

@@ -1,6 +1,6 @@
 # ADO Smart HVAC
 
-Home Assistant 本地空調整合 · 0.2.0 · 預設只讀
+Home Assistant 本地空調整合 · 0.3.0 · 預設只讀
 
 [加入 HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=adosmart&repository=ADO-HVAC-Release&category=integration) · [新增整合](https://my.home-assistant.io/redirect/config_flow_start/?domain=ado_hvac)
 
@@ -23,4 +23,11 @@ Home Assistant 本地空調整合 · 0.2.0 · 預設只讀
 - 報文只保留最近 40 段 TCP 資料，每段顯示前 96 字節。TCP 分段未必等於協議幀。丟棄字節為解析重新同步時跳過的字節。
 - 發布前使用模擬測試。真機雙向同步、同時操作與無網絡冷啟動需分別驗收。保留原廠控制恢復方案。
 
+## 0.3.0 管理中心
+
+管理員可在同一頁查看所有設備。按「空調控制」打開原生溫控器，在「風扇模式」選擇風速。「設定」可切換只讀及調整發送時段。確認延遲圖顯示最近 32 次成功確認，時間從實際發送起算，不含等待時段。
+
+每條指令預設只在有效狀態後 250–550 毫秒發出。錯過時段會等待新狀態，最多 2.5 秒。斷線、狀態失效或排隊過久會停止發送，不自動重試。此時段依測試台選定，不代表其他機型適用。高頻回報或沒有持續回報時可能無法發送。請在測試環境核對後再修改。
+
 本倉庫只發佈安裝所需的整合與說明。
+

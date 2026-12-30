@@ -65,7 +65,15 @@ class AdoClimate(ClimateEntity):
         try:
             await self.link.apply(changes)
         except (OSError, ValueError) as err:
-            raise HomeAssistantError(f"ADO HVAC: {str(err) or 'confirmation timed out'}") from err
+            messages = {
+                "Read-only entry": "只读模式，请在 ADO HVAC 设置中允许控制",
+                "No safe send window": "未等到合适的发送时段，未发送本条指令",
+                "Command expired in queue": "排队超时，未发送本条指令",
+                "No recent indoor-unit status": "缺少近期内机状态，请检查通信",
+                "Temperature unavailable in fan mode": "送风模式无法调温",
+            }
+            detail = "通信超时，请核对设备当前状态" if isinstance(err, TimeoutError) else messages.get(str(err), str(err))
+            raise HomeAssistantError(f"ADO HVAC · {detail}") from err
 
     async def async_set_hvac_mode(self, hvac_mode):
         if hvac_mode == HVACMode.OFF:
@@ -84,3 +92,4 @@ class AdoClimate(ClimateEntity):
 
     async def async_set_fan_mode(self, fan_mode):
         await self._send(("fan", fan_mode))
+
