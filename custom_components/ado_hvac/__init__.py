@@ -16,6 +16,7 @@ async def async_setup_entry(hass, entry):
     link = Link(cfg["host"], cfg["port"], lambda: None, control,
                 decoder_factory=Decoder, encode=command)
     link.window = tuple(entry.options.get("window", (250, 550)))
+    link.adaptive = entry.options.get("adaptive", True)
     entry.runtime_data = link
     await hass.config_entries.async_forward_entry_setups(entry, ["climate"])
     entry.async_on_unload(entry.add_update_listener(_reload))

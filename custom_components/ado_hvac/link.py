@@ -1,6 +1,7 @@
 """One TCP session per gateway. No automatic command replay."""
 import asyncio
 import time
+from statistics import median
 from collections import deque
 from contextlib import suppress
 from .protocol import Decoder, command
@@ -27,6 +28,35 @@ class Link:
         self.last_result = "idle"
         self.blocked = 0
         self.timeouts = 0
+        self.adaptive = True
+        self.intervals = deque(maxlen=12)
+        self.temp_generation = 0
+        self.merged = 0
+        self.last_temp_tx = float("-inf")
+
+    def timing(self):
+        """Use the early portion of the observed idle cycle, within operator limits."""
+        start, stop = self.window
+        if not self.adaptive or len(self.intervals) < 5:
+            return start, stop
+        period = median(self.intervals)
+        jitter = median(abs(v-period) for v in self.intervals)
+        # Reject compressed slots instead of pushing a write into the next report.
+        safe = min(period - 2*jitter, sorted(self.intervals)[1])
+        return start, min(stop, int(safe*.34), int(safe-350))
+
+    def observe(self, now):
+        if self.state is not None and self.pending is None:
+            delta = round(1000*(now-self.last))
+            if 0 < delta < 10000:
+                self.intervals.append(delta)
+        self.last = now
+
+    def superseded(self, ticket):
+        if ticket is not None and ticket != self.temp_generation:
+            self.merged += 1
+            return True
+        return False
 
     def record(self, direction, data):
         self.history.append([int(time.time()*1000), direction, data[:96].hex(" ").upper(), len(data)])
@@ -36,6 +66,9 @@ class Link:
         return dict(online=self.writer is not None, age=age, control=self.writable,
                     frames=self.frames, errors=self.discarded, drops=self.disconnects,
                     attempts=self.attempts, ok=self.ok, latency=self.latency,
+                    adaptive=self.adaptive, effective=list(self.timing()), merged=self.merged,
+                    samples=len(self.intervals),
+                    period=round(median(self.intervals)) if self.intervals else None,
                     host=self.host, port=self.port, window=list(self.window),
                     blocked=self.blocked, timeouts=self.timeouts, result=self.last_result,
                     trend=list(self.trend), failed=self.failures, history=list(self.history) if monitor else [])
@@ -81,7 +114,7 @@ class Link:
                     states = list(decoder.feed(data))
                     self.discarded += decoder.invalid - before
                     for state in states:
-                        self.last = loop.time()
+                        self.observe(loop.time())
                         delay = 1
                         self.state = state
                         self.frames += 1
@@ -99,6 +132,8 @@ class Link:
                 else:
                     self.failures += 1
                 self.state = None
+                self.intervals.clear()
+                self.temp_generation += 1
                 self.updated.set()
                 if self.pending and not self.pending[2].done():
                     self.pending[2].set_result(False)
@@ -115,8 +150,8 @@ class Link:
         """GZ bench timing. Never write on timeout or across reconnects."""
         loop = asyncio.get_running_loop()
         end = loop.time() + 2.5
-        start, stop = (n/1000 for n in self.window)
         while True:
+            start, stop = (n/1000 for n in self.timing())
             now = loop.time()
             if session is not self.writer or not self.state or now >= end:
                 raise ConnectionError("No safe send window")
@@ -135,8 +170,21 @@ class Link:
         if not self.writable:
             raise ValueError("Read-only entry")
         session = self.writer
+        ticket = None
+        if len(packets) == 1 and packets[0][0] == "temperature":
+            if not session or not self.state or time.monotonic()-self.last > 10:
+                raise ConnectionError("No recent indoor-unit status")
+            self.temp_generation += 1
+            ticket = self.temp_generation
+            await asyncio.sleep(max(.45, self.last_temp_tx + 1.5 - time.monotonic()))
+            if self.superseded(ticket):
+                return
+        elif any(k=="mode" or (k=="power" and not v) for k,v,_ in packets):
+            self.temp_generation += 1
         queued = time.monotonic()
         async with self.lock:
+            if self.superseded(ticket):
+                return
             if time.monotonic() - queued > 2.5:
                 self.blocked += 1
                 raise ConnectionError("Command expired in queue")
@@ -150,6 +198,12 @@ class Link:
                     raise ValueError("Temperature unavailable in fan mode")
                 if self.state[field] == value:
                     continue
+                if ticket is not None:
+                    cooldown = self.last_temp_tx + 1.5 - time.monotonic()
+                    if cooldown > 0:
+                        await asyncio.sleep(cooldown)
+                    if self.superseded(ticket):
+                        return
                 self.last_result = "waiting"
                 try:
                     await self.wait_window(session)
@@ -158,6 +212,8 @@ class Link:
                     self.last_result = "blocked"
                     raise
                 self.last_result = "idle"
+                if self.superseded(ticket):
+                    return
                 if not self.writable:
                     raise ValueError("Read-only entry")
                 if field == "temperature" and self.state["mode"] == "fan_only":
@@ -171,6 +227,8 @@ class Link:
                     self.last_result = "sent"
                     self.attempts += 1
                     self.record("TX", packet)
+                    if field == "temperature":
+                        self.last_temp_tx = start
                     self.writer.write(packet)
                     await asyncio.wait_for(self.writer.drain(), 2)
                     if not await asyncio.wait_for(future, 5):

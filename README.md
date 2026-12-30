@@ -1,6 +1,6 @@
 # ADO Smart HVAC
 
-Home Assistant 本地空調整合 · 0.3.0 · 預設只讀
+Home Assistant 本地空調整合 · 0.4.0 · 預設只讀
 
 [加入 HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=adosmart&repository=ADO-HVAC-Release&category=integration) · [新增整合](https://my.home-assistant.io/redirect/config_flow_start/?domain=ado_hvac)
 
@@ -31,3 +31,7 @@ Home Assistant 本地空調整合 · 0.3.0 · 預設只讀
 
 本倉庫只發佈安裝所需的整合與說明。
 
+
+## 0.4.0
+
+每台設備獨立學習回報週期。連續調溫時，合併 450 ms 內尚未送出的重疊請求。管理面板可跟隨 HA 或自行選擇外觀及語言。更新後請重啟 Core 並重新整理瀏覽器。

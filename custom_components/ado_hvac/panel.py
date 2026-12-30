@@ -20,7 +20,7 @@ async def register(hass):
     await panel_custom.async_register_panel(
         hass, frontend_url_path="ado-hvac", webcomponent_name="ado-hvac-panel",
         sidebar_title="ADO HVAC", sidebar_icon="mdi:air-conditioner",
-        module_url="/ado-hvac-assets/panel.js?v=0.3.0", require_admin=True)
+        module_url="/ado-hvac-assets/panel.js?v=0.4.0", require_admin=True)
 
 
 @websocket_api.websocket_command({
@@ -53,6 +53,7 @@ async def inspect_links(hass, connection, msg):
     vol.Required("type"): "ado_hvac/settings",
     vol.Required("entry"): str,
     vol.Required("control"): bool,
+    vol.Optional("adaptive"): bool,
     vol.Required("start"): vol.All(int, vol.Range(min=100, max=750)),
     vol.Required("end"): vol.All(int, vol.Range(min=200, max=900)),
 })
@@ -67,7 +68,7 @@ async def settings(hass, connection, msg):
     if msg["end"] - msg["start"] < 100 or link.lock.locked():
         connection.send_error(msg["id"], "busy_or_invalid", "Check timing or wait for pending command")
         return
-    options = {**entry.options, "control": msg["control"], "window": [msg["start"], msg["end"]]}
+    options = {**entry.options, "adaptive": msg.get("adaptive", link.adaptive), "control": msg["control"], "window": [msg["start"], msg["end"]]}
     if not msg["control"]:
         link.writable = False
     hass.config_entries.async_update_entry(entry, options=options)
