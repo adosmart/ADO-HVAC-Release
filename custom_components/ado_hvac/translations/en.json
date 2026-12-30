@@ -1,0 +1,33 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "ADO Smart HVAC",
+        "data": {
+          "name": "Name",
+          "host": "Gateway address",
+          "port": "TCP port",
+          "control": "Enable control (off for read-only)"
+        },
+        "description": "Only for verified ADO 12-byte units. Verify status in read-only mode first. Changing this option reconnects and resets counters."
+      }
+    },
+    "error": {
+      "cannot_connect": "Connection failed"
+    },
+    "abort": {
+      "already_configured": "Already configured"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "ADO Smart HVAC",
+        "description": "Only for verified ADO 12-byte units. Verify status in read-only mode first. Changing this option reconnects and resets counters.",
+        "data": {
+          "control": "Enable control (off for read-only)"
+        }
+      }
+    }
+  }
+}

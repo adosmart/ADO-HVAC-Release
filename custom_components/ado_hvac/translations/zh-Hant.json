@@ -1,0 +1,33 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "ADO Smart HVAC",
+        "data": {
+          "name": "名稱",
+          "host": "網關地址",
+          "port": "TCP 連接埠",
+          "control": "允許控制（關閉時只讀）"
+        },
+        "description": "僅適用於已驗證的 ADO 12 字節協議。請先以只讀模式核對狀態，再開啟控制。切換後會重新連線並重設統計。"
+      }
+    },
+    "error": {
+      "cannot_connect": "無法連接網關"
+    },
+    "abort": {
+      "already_configured": "已加入此網關"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "ADO Smart HVAC",
+        "description": "僅適用於已驗證的 ADO 12 字節協議。請先以只讀模式核對狀態，再開啟控制。切換後會重新連線並重設統計。",
+        "data": {
+          "control": "允許控制（關閉時只讀）"
+        }
+      }
+    }
+  }
+}
