@@ -33,20 +33,21 @@ article,.tile,.log{background:var(--card);border:1px solid var(--line);border-ra
 .hero{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:18px;margin:22px 0}.big{font-size:30px;font-weight:600;letter-spacing:-.8px}.chart{width:100%;height:50px;display:block}.metrics{grid-template-columns:repeat(3,1fr);margin:18px 0}.metrics b,.detail b{font-size:17px;display:block}.line{justify-content:space-between;border-top:1px solid var(--line);padding-top:14px}.tools{gap:6px}.tools button{padding:8px 12px}
 .detail{padding-top:16px}.detail b{font-size:14px}.log{margin-top:18px}.log:empty,#msg:empty,dialog:not([open]){display:none}footer{margin-top:18px}pre{background:#101826;color:#b8e6ff;padding:16px;font:12px/1.7 monospace;max-height:340px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:14px}
 dialog{color:var(--ink);background:var(--card);border:none;border-radius:24px;width:min(430px,94vw);padding:24px}dialog::backdrop{background:#111b3059;backdrop-filter:blur(4px)}label{display:block;margin:14px 0}input{width:90px}input[type=checkbox]{vertical-align:middle;min-height:18px;width:18px;accent-color:#076bd9}#msg{background:var(--soft);padding:12px 16px;margin-bottom:14px;border-radius:14px}#err{color:var(--warn)}dialog .tools{margin-top:16px}
-@media(max-width:760px){main{padding:20px 12px}.stats,.detail{grid-template-columns:1fr 1fr}.stats,.metrics{gap:8px}.tile{padding:13px;gap:9px}.tile b{font-size:23px}article{padding:16px}.brand small{display:none}.tools button{flex:auto}.tools{width:100%}.icon{width:33px;height:33px;border-radius:10px}.big{font-size:25px}header{gap:6px}.hero{gap:8px}.metrics b{font-size:15px}select{max-width:44vw}.line{gap:12px}}
+@media(max-width:760px){main{padding:20px 12px}.stats,.detail{grid-template-columns:1fr 1fr}.stats,.metrics{gap:8px}.tile{padding:13px;gap:9px}.tile b{font-size:23px}article{padding:16px}.brand small{display:none}.tools button{flex:auto}.tools{width:100%}.icon{width:33px;height:33px;border-radius:10px}.big{font-size:25px}header{gap:6px}.hero{gap:8px}.metrics b{font-size:15px}select{max-width:100%}.line{gap:12px}}
 
 :host{--panel:var(--card);--accent:var(--blue);--gutter:clamp(18px,2vw,32px);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;min-height:100dvh}
 header{padding:12px var(--gutter);min-height:66px;justify-content:flex-start;align-items:center;flex-wrap:wrap;gap:16px;background:color-mix(in srgb,var(--panel) 88%,transparent);backdrop-filter:blur(22px) saturate(150%);border-bottom:1px solid var(--line)}
-main{width:100%;max-width:1480px;margin:0;padding:28px var(--gutter) 64px;text-align:left}
-header select{font-size:13px;border-radius:10px;padding:7px 10px;background:var(--bg);border:1px solid var(--line);min-height:36px}
+main{box-sizing:border-box;width:100%;max-width:1200px;margin:0 auto;padding:28px var(--gutter) 64px;text-align:left}
+header select{font-size:13px;min-width:0;border-radius:10px;padding:7px 10px;background:var(--bg);border:1px solid var(--line);min-height:36px}
 header .preferences,header nav{display:flex;align-items:center;flex-wrap:wrap;margin:0;gap:10px}
 h1,h2,.heading strong,.brand strong{letter-spacing:-.025em;font-weight:650}
 button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 @media(min-width:871px){ha-menu-button,button[data-k="menu"]{display:none}}
-@media(max-width:870px){header{gap:10px;padding:12px 16px}main{padding:20px 16px 48px}header .preferences,header nav{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}header select{width:100%;min-width:0;max-width:none;min-height:40px}header .preferences label{min-width:0}header .brand small{display:none}}
+@media(max-width:870px){header{gap:10px;padding:12px 16px}main{padding:20px 16px 48px}header .preferences,header nav{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}header select{width:100%;min-width:0;max-width:none;min-height:40px}header .preferences label{min-width:0}header .preferences select{width:100%}header .brand small{display:none}}
 
 .tile,article{border:1px solid var(--line);border-radius:20px;box-shadow:0 4px 18px #10182b08;min-width:0}
-main>.row{justify-content:flex-start;gap:20px}
+main>.row{justify-content:space-between;gap:12px}
+@media(max-width:520px){.hero{grid-template-columns:minmax(0,1fr)}.tile{min-width:0;overflow-wrap:anywhere}.metrics{grid-template-columns:repeat(3,minmax(0,1fr));overflow-wrap:anywhere}.tools button{min-height:42px}}
 .fleet{grid-template-columns:repeat(2,minmax(0,1fr))}
 article:only-child{grid-column:1/-1}
 @media(max-width:1240px){.fleet{grid-template-columns:minmax(0,1fr)}}
@@ -86,7 +87,7 @@ class AdoHvac extends HTMLElement{
  render(){
   const t=k=>this.t(k);this.rendered=this.locale;
   const select=(key,title,opts)=>`<select id="${key}" aria-label="${t(title)}">${opts.map(([v,label])=>`<option value="${v}" ${this[key]===v?'selected':''}>${label}</option>`).join('')}</select>`;
-  this.shadowRoot.innerHTML=`<style>${css}</style><header><div class="brand"><button data-k="menu" aria-label="Menu">☰</button><img src="/ado-hvac-assets/logo.png" alt="ADO">HVAC <small>v0.4.1</small></div><nav>${select('theme','theme',['auto','light','dark'].map(k=>[k,t(k)]))}${select('lang','language',[['auto',t('language')+' · '+t('auto')],['zh-Hans','简体中文'],['zh-Hant','繁體中文（香港）'],['en','English']])}</nav></header>
+  this.shadowRoot.innerHTML=`<style>${css}</style><header><div class="brand"><button data-k="menu" aria-label="Menu">☰</button><img src="/ado-hvac-assets/logo.png" alt="ADO">HVAC <small>v0.4.2</small></div><nav>${select('theme','theme',['auto','light','dark'].map(k=>[k,t(k)]))}${select('lang','language',[['auto',t('language')+' · '+t('auto')],['zh-Hans','简体中文'],['zh-Hant','繁體中文（香港）'],['en','English']])}</nav></header>
   <main><div class="row"><h1>${t('title')}</h1><a href="/config/integrations/integration/ado_hvac">${t('manage')} ↗</a></div><div class="stats" id="stats"></div><div role="status" id="msg"></div><section class="fleet" id="fleet"></section><div class="log" id="detail"></div><footer>${t('note')}</footer>
   <dialog id="settings"><h2 id="name"></h2><label><input id="control" type="checkbox"> ${t('write')}</label><label><input id="adaptive" type="checkbox"> ${t('adaptive')}</label><p class="muted">${t('hint')}</p><div class="row">${['start','end'].map(k=>`<label>${t(k)} · ms<br><input type="number" id="${k}"></label>`).join('')}</div><small>${t('hint2')}</small><div class="tools"><button data-k="default">${t('reset')}</button><button data-k="cancel">${t('cancel')}</button><button class="primary" data-k="save" id="save">${t('save')}</button></div><p role="alert" id="err"></p></dialog></main>`;
   this.draw()

@@ -20,7 +20,7 @@ async def register(hass):
     await panel_custom.async_register_panel(
         hass, frontend_url_path="ado-hvac", webcomponent_name="ado-hvac-panel",
         sidebar_title="ADO HVAC", sidebar_icon="mdi:air-conditioner",
-        module_url="/ado-hvac-assets/panel.js?v=0.4.1", require_admin=True)
+        module_url="/ado-hvac-assets/panel.js?v=0.4.2", require_admin=True)
 
 
 @websocket_api.websocket_command({
