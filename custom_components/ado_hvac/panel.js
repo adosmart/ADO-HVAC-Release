@@ -1,4 +1,7 @@
 const copy = {
+ subtitle:['控制空调，查看网关通信状态','控制空調，查看閘道通訊狀態','AC control and gateway status'],
+ themeLabel:['管理页面主题','管理頁面主題','Panel theme'], languageLabel:['管理页面语言','管理頁面語言','Panel language'],
+ follow:['跟随 Home Assistant','跟隨 Home Assistant','Follow Home Assistant'],
  title:['空调管理中心','空調管理中心','Climate overview'], manage:['管理设备','管理裝置','Manage devices'], settings:['设置','設定','Settings'],
  language:['语言','語言','Language'],theme:['外观','外觀','Appearance'],auto:['跟随系统','跟隨系統','System'],light:['浅色','淺色','Light'],dark:['深色','深色','Dark'],
  all:['全部设备','全部裝置','Devices'],online:['网关在线','網關在線','Connected'],ready:['状态正常','狀態正常','Reporting'],attention:['需要检查','需要檢查','Check'],
@@ -45,6 +48,13 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
 @media(min-width:871px){ha-menu-button,button[data-k="menu"]{display:none}}
 @media(max-width:870px){header{gap:10px;padding:12px 16px}main{padding:20px 16px 48px}header .preferences,header nav{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}header select{width:100%;min-width:0;max-width:none;min-height:40px}header .preferences label{min-width:0}header .preferences select{width:100%}header .brand small{display:none}}
 
+.brand{letter-spacing:normal;flex-wrap:nowrap}
+.identity strong{font-size:16px;letter-spacing:-.025em}
+.identity small{font-size:12px;margin-left:4px}
+.identity>div,header nav label{font-size:12px;font-weight:500;color:var(--muted)}
+header nav label{min-width:0;margin:0}
+header nav select{display:block;margin-top:4px;font-size:13px}
+@media(max-width:480px){.brand{gap:8px}.brand img{width:49px}.identity strong{font-size:15px}.identity>div{font-size:11px}header button{padding-inline:4px}header nav{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}header nav select{padding-inline:4px}}
 .tile,article{border:1px solid var(--line);border-radius:20px;box-shadow:0 4px 18px #10182b08;min-width:0}
 main>.row{justify-content:space-between;gap:12px}
 @media(max-width:520px){.hero{grid-template-columns:minmax(0,1fr)}.tile{min-width:0;overflow-wrap:anywhere}.metrics{grid-template-columns:repeat(3,minmax(0,1fr));overflow-wrap:anywhere}.tools button{min-height:42px}}
@@ -86,8 +96,8 @@ class AdoHvac extends HTMLElement{
  }
  render(){
   const t=k=>this.t(k);this.rendered=this.locale;
-  const select=(key,title,opts)=>`<select id="${key}" aria-label="${t(title)}">${opts.map(([v,label])=>`<option value="${v}" ${this[key]===v?'selected':''}>${label}</option>`).join('')}</select>`;
-  this.shadowRoot.innerHTML=`<style>${css}</style><header><div class="brand"><button data-k="menu" aria-label="Menu">☰</button><img src="/ado-hvac-assets/logo.png" alt="ADO">HVAC <small>v0.4.2</small></div><nav>${select('theme','theme',['auto','light','dark'].map(k=>[k,t(k)]))}${select('lang','language',[['auto',t('language')+' · '+t('auto')],['zh-Hans','简体中文'],['zh-Hant','繁體中文（香港）'],['en','English']])}</nav></header>
+  const select=(key,title,opts)=>`<label><span>${t(title)}</span><select id="${key}">${opts.map(([v,label])=>`<option value="${v}" ${this[key]===v?'selected':''}>${label}</option>`).join('')}</select></label>`;
+  this.shadowRoot.innerHTML=`<style>${css}</style><header><div class="brand"><button data-k="menu" aria-label="Menu">☰</button><img src="/ado-hvac-assets/logo.png" alt="ADO"><div class="identity"><strong>ADO Smart HVAC</strong> <small>v0.4.3</small><div>${t('subtitle')}</div></div></div><nav>${select('theme','themeLabel',['auto','light','dark'].map(k=>[k,t(k)]))}${select('lang','languageLabel',[['auto',t('follow')],['zh-Hans','简体中文'],['zh-Hant','繁體中文（香港）'],['en','English']])}</nav></header>
   <main><div class="row"><h1>${t('title')}</h1><a href="/config/integrations/integration/ado_hvac">${t('manage')} ↗</a></div><div class="stats" id="stats"></div><div role="status" id="msg"></div><section class="fleet" id="fleet"></section><div class="log" id="detail"></div><footer>${t('note')}</footer>
   <dialog id="settings"><h2 id="name"></h2><label><input id="control" type="checkbox"> ${t('write')}</label><label><input id="adaptive" type="checkbox"> ${t('adaptive')}</label><p class="muted">${t('hint')}</p><div class="row">${['start','end'].map(k=>`<label>${t(k)} · ms<br><input type="number" id="${k}"></label>`).join('')}</div><small>${t('hint2')}</small><div class="tools"><button data-k="default">${t('reset')}</button><button data-k="cancel">${t('cancel')}</button><button class="primary" data-k="save" id="save">${t('save')}</button></div><p role="alert" id="err"></p></dialog></main>`;
   this.draw()

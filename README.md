@@ -1,6 +1,6 @@
 # ADO Smart HVAC
 
-Home Assistant 本地空調整合 · 0.4.2 · 預設只讀
+Home Assistant 本地空調整合 · 0.4.3 · 預設只讀
 
 [加入 HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=adosmart&repository=ADO-HVAC-Release&category=integration) · [新增整合](https://my.home-assistant.io/redirect/config_flow_start/?domain=ado_hvac)
 
@@ -31,6 +31,10 @@ Home Assistant 本地空調整合 · 0.4.2 · 預設只讀
 
 本倉庫只發佈安裝所需的整合與說明。
 
+
+## 0.4.3
+
+頂欄新增功能簡介、管理頁面主題及語言標籤，支援簡繁中文及英文。
 
 ## 0.4.2
 
